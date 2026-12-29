@@ -1,0 +1,192 @@
+/* LexiQuest Game-Based Learning Styles */
+
+:root {
+  --bg-pattern: radial-gradient(#cbd5e1 1px, transparent 1px);
+}
+
+body {
+  background-color: #f8fafc;
+  background-image: radial-gradient(rgba(15, 118, 110, 0.06) 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
+}
+
+/* Tactile 3D Arcade Buttons */
+.btn-3d {
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.18);
+}
+.btn-3d:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+.btn-3d:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+}
+.btn-3d:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.card-game {
+  background: #ffffff;
+  border: 2px solid #e2e8f0;
+  border-radius: 1.25rem;
+  box-shadow: 0 6px 0 #e2e8f0;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.card-game-hover:hover {
+  transform: translateY(-2px);
+  border-color: #94a3b8;
+}
+
+/* Option Tile */
+.option-tile {
+  background: #ffffff;
+  border: 2px solid #e2e8f0;
+  border-bottom-width: 5px;
+  border-radius: 1rem;
+  transition: all 0.12s ease;
+  cursor: pointer;
+}
+.option-tile:hover:not(.locked) {
+  border-color: #0ea5e9;
+  background: #f0f9ff;
+  transform: translateY(-1px);
+}
+.option-tile:active:not(.locked) {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+.option-tile.selected {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+.option-tile.correct {
+  border-color: #16a34a !important;
+  background: #dcfce7 !important;
+  color: #14532d !important;
+}
+.option-tile.wrong {
+  border-color: #dc2626 !important;
+  background: #fee2e2 !important;
+  color: #7f1d1d !important;
+}
+
+/* Word Reorder Tiles */
+.word-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 0.95rem;
+  border-radius: 0.85rem;
+  background: #ffffff;
+  border: 2px solid #cbd5e1;
+  border-bottom-width: 4px;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.12s ease;
+}
+.word-chip:hover:not(:disabled) {
+  border-color: #6366f1;
+  background: #eef2ff;
+  transform: translateY(-1px);
+}
+.word-chip:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+.word-chip.used {
+  opacity: 0.25;
+  pointer-events: none;
+  background: #e2e8f0;
+}
+
+/* Cloze Blank Pill */
+.cloze-blank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 112px;
+  padding: 2px 10px;
+  margin: 0 3px;
+  border-radius: 0.6rem;
+  border: 2px dashed #94a3b8;
+  background: #f8fafc;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.cloze-blank.active {
+  border: 2px solid #2563eb;
+  background: #dbeafe;
+  color: #1e40af;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+}
+.cloze-blank.filled {
+  border: 2px solid #0f766e;
+  background: #ccfbf1;
+  color: #115e59;
+}
+.cloze-blank.correct {
+  border: 2px solid #16a34a;
+  background: #dcfce7;
+  color: #166534;
+}
+.cloze-blank.wrong {
+  border: 2px solid #dc2626;
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* Error Fix Word Pill */
+.err-token {
+  display: inline-block;
+  padding: 4px 8px;
+  margin: 3px 2px;
+  border-radius: 0.55rem;
+  border: 2px solid transparent;
+  background: #f1f5f9;
+  font-weight: 600;
+  font-size: 1.15rem;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.err-token:hover {
+  background: #fef3c7;
+  border-color: #f59e0b;
+}
+.err-token.picked {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #991b1b;
+  text-decoration: underline wavy #ef4444;
+}
+
+/* Keyframes */
+@keyframes popIn {
+  0% { transform: scale(0.92); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.45); }
+  50% { box-shadow: 0 0 0 10px rgba(249, 115, 22, 0); }
+}
+
+.anim-pop { animation: popIn 0.22s ease-out both; }
+.anim-shake { animation: shake 0.35s ease-in-out both; }
+.anim-combo { animation: pulseGlow 1.5s infinite; }
+
+/* Custom Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
