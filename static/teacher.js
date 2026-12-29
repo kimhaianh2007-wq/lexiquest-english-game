@@ -471,10 +471,9 @@ window.TeacherApp = (function () {
           ← Quay lại danh sách học sinh
         </button>
         <div class="flex items-center gap-2">
-          <a href="/api/teacher/students/${st.id}/export?token=${encodeURIComponent(LQ.state.token)}" target="_blank"
-            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs btn-3d">
+          <button id="export-stu-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs btn-3d">
             📥 Xuất báo cáo Excel (CSV)
-          </a>
+          </button>
           <button id="delete-stu-btn" class="px-3.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-extrabold text-xs">
             🗑️ Xóa học sinh
           </button>
@@ -639,6 +638,34 @@ window.TeacherApp = (function () {
     document.getElementById("wf-skill").onchange = (e) => {
       studentWrongFilter.skill = e.target.value;
       renderStudentDetail();
+    };
+    document.getElementById("export-stu-btn").onclick = async () => {
+      const btn = document.getElementById("export-stu-btn");
+      btn.disabled = true;
+      btn.textContent = "⏳ Đang xuất file...";
+      try {
+        const res = await fetch(`/api/teacher/students/${st.id}/export`, {
+          headers: { Authorization: `Bearer ${LQ.state.token}` },
+        });
+        if (!res.ok) {
+          throw new Error(`Lỗi tải báo cáo (${res.status})`);
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `BaoCao_${st.class_name}_${st.full_name.replace(/\s+/g, "_")}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        LQ.toast("Đã xuất báo cáo Excel (.csv) thành công! 📥", "success");
+      } catch (err) {
+        LQ.toast(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "📥 Xuất báo cáo Excel (CSV)";
+      }
     };
     document.getElementById("delete-stu-btn").onclick = async () => {
       if (!confirm(`Xóa vĩnh viễn tài khoản và toàn bộ lịch sử làm bài của ${st.full_name} (${st.class_name})?`)) return;
