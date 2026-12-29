@@ -14,6 +14,8 @@ import time
 import base64
 import hashlib
 import random
+import unicodedata
+from urllib.parse import quote
 from functools import wraps
 from datetime import datetime, timezone
 from flask import Flask, request, jsonify, send_from_directory, Response
@@ -1372,16 +1374,35 @@ def teacher_delete_student(student_id: int):
     return jsonify({"ok": True})
 
 
+def _ascii_slug(text: str) -> str:
+    s = (text or "").replace("đ", "d").replace("Đ", "D")
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode("ascii")
+    s = re.sub(r"[^A-Za-z0-9]+", "_", s).strip("_")
+    return s or "hocsinh"
+
+
 @app.route("/api/teacher/students/<int:student_id>/export")
 @require_teacher
 def teacher_export_student_csv(student_id: int):
     with get_db() as db:
-        st = db.fetchone("SELECT full_name, class_name FROM students WHERE id = ?", (student_id,))
+        st = db.fetchone("SELECT full_name, class_name, xp, level FROM students WHERE id = ?", (student_id,))
         if not st:
             return jsonify({"error": "Không tìm thấy học sinh."}), 404
+        skill_rows = db.fetchall(
+            """
+            SELECT skill_tag,
+                   COUNT(*) AS total,
+                   SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END) AS correct
+            FROM answer_logs
+            WHERE student_id = ?
+            GROUP BY skill_tag
+            """,
+            (student_id,),
+        )
         rows = db.fetchall(
             """
-            SELECT l.lesson_code, sec.section_code, al.skill_tag, q.q_number, q.prompt,
+            SELECT l.lesson_code, l.title_vi AS lesson_title, sec.section_code, sec.game_type,
+                   al.skill_tag, q.q_number, q.prompt, q.extra_data_json,
                    al.student_answer, q.correct_answer, q.explanation,
                    CASE WHEN al.is_correct = 1 THEN 'Đúng' ELSE 'Sai' END AS result,
                    al.created_at
@@ -1394,21 +1415,72 @@ def teacher_export_student_csv(student_id: int):
             """,
             (student_id,),
         )
+
     buf = io.StringIO()
-    buf.write("\ufeff")  # UTF-8 BOM for Excel Vietnamese support
+    buf.write("\ufeff")  # UTF-8 BOM so Microsoft Excel displays Vietnamese perfectly
     writer = csv.writer(buf)
-    writer.writerow(["Học sinh", "Lớp", "Bài", "Phần", "Kỹ năng", "Câu", "Đề bài", "Học sinh trả lời", "Đáp án đúng", "Giải thích", "Kết quả", "Thời gian"])
+
+    # Summary header
+    total_all = len(rows)
+    correct_all = sum(1 for r in rows if r["result"] == "Đúng")
+    acc_all = int(round((correct_all / total_all) * 100)) if total_all else 0
+
+    writer.writerow(["BÁO CÁO CHI TIẾT HỌC TẬP & ĐIỂM YẾU - LEXIQUEST"])
+    writer.writerow(["Học sinh", st["full_name"], "Lớp", st["class_name"], "Level / XP", f"Lv.{st['level']} ({st['xp']} XP)", "Chính xác", f"{acc_all}% ({correct_all}/{total_all} câu)"])
+    writer.writerow([])
+
+    # Skill weakness breakdown table
+    writer.writerow(["TỔNG HỢP THEO KỸ NĂNG (XẾP TỪ YẾU NHẤT)"])
+    writer.writerow(["Kỹ năng", "Tổng lượt", "Đúng", "Sai", "Tỉ lệ đúng (%)", "Đánh giá"])
+    skill_stats = []
+    for sk in skill_rows:
+        tot = sk["total"] or 0
+        corr = sk["correct"] or 0
+        acc = int(round((corr / tot) * 100)) if tot else 0
+        label = "Yếu - cần ôn ngay" if acc < 60 else ("Cần luyện thêm" if acc < 80 else "Vững vàng")
+        skill_stats.append((acc, sk["skill_tag"], tot, corr, tot - corr, label))
+    skill_stats.sort(key=lambda x: x[0])
+    for acc, tag, tot, corr, wrg, label in skill_stats:
+        writer.writerow([tag, tot, corr, wrg, f"{acc}%", label])
+
+    writer.writerow([])
+    writer.writerow(["CHI TIẾT TỪNG CÂU ĐÃ LÀM"])
+    writer.writerow(["Bài", "Phần", "Kỹ năng", "Câu", "Đề bài", "Học sinh trả lời", "Đáp án đúng", "Giải thích / Căn cứ", "Kết quả", "Thời gian (UTC)"])
+
     for r in rows:
+        ed = json.loads(r.get("extra_data_json") or "{}")
+        stu_disp = r["student_answer"] or "(bỏ trống)"
+        corr_disp = r["correct_answer"] or ""
+        if r.get("game_type") == "mcq":
+            opts = ed.get("options", {})
+            if corr_disp.upper() in opts:
+                corr_disp = f"{corr_disp.upper()}. {opts[corr_disp.upper()]}"
+            if stu_disp.upper() in opts:
+                stu_disp = f"{stu_disp.upper()}. {opts[stu_disp.upper()]}"
         writer.writerow([
-            st["full_name"], st["class_name"], r["lesson_code"], r["section_code"], r["skill_tag"],
-            r["q_number"], r["prompt"], r["student_answer"], r["correct_answer"],
-            r["explanation"], r["result"], r["created_at"],
+            f"{r['lesson_code']} - {r['lesson_title']}",
+            r["section_code"] or "",
+            r["skill_tag"] or "",
+            r["q_number"],
+            r["prompt"] or "",
+            stu_disp,
+            corr_disp,
+            r["explanation"] or "",
+            r["result"],
+            r["created_at"] or "",
         ])
-    filename = f"baocao_{st['class_name']}_{st['full_name'].replace(' ', '_')}.csv"
+
+    ascii_filename = f"baocao_{_ascii_slug(st['class_name'])}_{_ascii_slug(st['full_name'])}.csv"
+    utf8_filename = f"BaoCao_{st['class_name']}_{st['full_name'].replace(' ', '_')}.csv"
+    disposition = f'attachment; filename="{ascii_filename}"; filename*=UTF-8\'\'{quote(utf8_filename)}'
+
     return Response(
-        buf.getvalue(),
+        buf.getvalue().encode("utf-8"),
         mimetype="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={
+            "Content-Disposition": disposition,
+            "Cache-Control": "no-store",
+        },
     )
 
 
