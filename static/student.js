@@ -34,11 +34,17 @@ window.StudentApp = (function () {
   // Game session state
   let game = null;
   let keydownHandler = null;
+  let autoAdvanceTimer = null;
+  let autoNextEnabled = localStorage.getItem("lq_autonext") === "1";
 
   function clearGameKeyListener() {
     if (keydownHandler) {
       window.removeEventListener("keydown", keydownHandler);
       keydownHandler = null;
+    }
+    if (autoAdvanceTimer) {
+      clearTimeout(autoAdvanceTimer);
+      autoAdvanceTimer = null;
     }
   }
 
@@ -570,6 +576,7 @@ window.StudentApp = (function () {
       startedAt: Date.now(),
       qStartedAt: Date.now(),
       locked: false,
+      lockedAt: 0,
       feedback: null,
       // Special per-mode state
       reorderPicked: [],
@@ -796,6 +803,13 @@ window.StudentApp = (function () {
       };
     } else {
       document.getElementById("finish-cloze-btn").onclick = () => finishGameSession();
+      keydownHandler = (e) => {
+        if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") {
+          e.preventDefault();
+          finishGameSession();
+        }
+      };
+      window.addEventListener("keydown", keydownHandler);
     }
   }
 
@@ -813,6 +827,10 @@ window.StudentApp = (function () {
     const total = game.questions.length;
     const pct = Math.round(((game.idx + (game.locked ? 1 : 0)) / total) * 100);
     const gm = GAME_META[q.game_type] || GAME_META.mcq;
+    const isCorrect = !!(game.locked && game.feedback && game.feedback.is_correct);
+    const isWrong = !!(game.locked && game.feedback && !game.feedback.is_correct);
+    const inpStateCls = isCorrect ? "input-correct" : isWrong ? "input-wrong" : "";
+    const filledCorrectWord = isCorrect && game.feedback ? (game.feedback.raw_correct_answer || "") : "";
 
     LQ.setActivity(`Đang làm ${game.lesson_code} • ${q.skill_tag} (Câu ${game.idx + 1}/${total})`);
 
@@ -822,30 +840,40 @@ window.StudentApp = (function () {
     if (q.game_type === "mcq") {
       const opts = (q.extra_data && q.extra_data.options) || {};
       const keys = ["A", "B", "C", "D"].filter((k) => opts[k] !== undefined);
+      const rightKey = game.locked && game.feedback ? (game.feedback.raw_correct_answer || "").toUpperCase() : "";
+      const inlineFill = isCorrect && opts[rightKey] ? opts[rightKey] : "";
       bodyHtml = `
         <div class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-relaxed mb-6">
-          <span class="text-slate-400 mr-1.5">#${q.q_number}.</span> ${highlightBlanks(q.prompt)}
+          <span class="text-slate-400 mr-1.5">#${q.q_number}.</span> ${highlightBlanks(q.prompt, inlineFill)}
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           ${keys
             .map((k) => {
-              let cls = "option-tile p-4 flex items-center gap-3.5 text-left";
+              let cls = "option-tile p-4 flex items-center justify-between gap-3 text-left";
+              let statusIcon = "";
               if (game.locked && game.feedback) {
                 cls += " locked";
-                const rightKey = (game.feedback.raw_correct_answer || "").toUpperCase();
-                if (k === rightKey) cls += " correct";
-                else if (k === game.lastPicked) cls += " wrong";
+                if (k === rightKey) {
+                  cls += " correct";
+                  statusIcon = `<span class="font-black text-xl shrink-0">✓</span>`;
+                } else if (k === game.lastPicked) {
+                  cls += " wrong";
+                  statusIcon = `<span class="font-black text-xl shrink-0">✕</span>`;
+                }
               }
               return `
                 <button type="button" class="${cls}" data-opt="${k}" ${game.locked ? "disabled" : ""}>
-                  <span class="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 font-black text-slate-700 flex items-center justify-center shrink-0">${k}</span>
-                  <span class="font-bold text-base text-slate-800">${LQ.esc(opts[k])}</span>
+                  <div class="flex items-center gap-3.5 min-w-0">
+                    <span class="opt-key-badge w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 font-black text-slate-700 flex items-center justify-center shrink-0">${k}</span>
+                    <span class="font-bold text-base text-slate-800">${LQ.esc(opts[k])}</span>
+                  </div>
+                  ${statusIcon}
                 </button>
               `;
             })
             .join("")}
         </div>
-        ${!game.locked ? `<p class="text-[11px] text-slate-400 mt-4 text-center">Mẹo: Có thể bấm phím <strong>A, B, C, D</strong> hoặc <strong>1–4</strong> trên bàn phím!</p>` : ""}
+        ${!game.locked ? `<p class="text-[11px] text-slate-400 mt-4 text-center">⌨️ Phím tắt: <strong>A–D</strong> hoặc <strong>1–4</strong> để chọn đáp án · Sau khi trả lời bấm <strong>Enter / Space / →</strong> để qua câu</p>` : ""}
       `;
     }
 
@@ -859,15 +887,19 @@ window.StudentApp = (function () {
           ${hint ? `<span class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 font-bold text-xs">💡 Nghĩa: ${LQ.esc(hint)}</span>` : ""}
         </div>
         <div class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-relaxed mb-6">
-          <span class="text-slate-400 mr-1.5">#${q.q_number}.</span> ${highlightBlanks(q.prompt)}
+          <span class="text-slate-400 mr-1.5">#${q.q_number}.</span> ${highlightBlanks(q.prompt, filledCorrectWord)}
         </div>
         <form id="text-ans-form" class="flex flex-col sm:flex-row gap-3">
-          <input id="ans-input-1" type="text" autocomplete="off" spellcheck="false" placeholder="Nhập từ đã biến đổi..."
-            value="${LQ.esc(game.lastTyped || "")}" ${game.locked ? "disabled" : ""}
-            class="flex-1 px-4 py-3.5 rounded-2xl border-2 border-slate-300 focus:border-violet-500 focus:outline-none text-lg font-extrabold text-slate-900" />
+          <div class="relative flex-1">
+            <input id="ans-input-1" type="text" autocomplete="off" spellcheck="false" placeholder="Nhập từ đã biến đổi rồi bấm Enter..."
+              value="${LQ.esc(game.lastTyped || "")}" ${game.locked ? "readonly" : ""}
+              class="w-full px-4 py-3.5 pr-11 rounded-2xl border-2 border-slate-300 focus:border-violet-500 focus:outline-none text-lg font-extrabold text-slate-900 transition ${inpStateCls}" />
+            ${isCorrect ? `<span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-emerald-600 font-black text-2xl">✓</span>` : ""}
+            ${isWrong ? `<span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-rose-600 font-black text-2xl">✕</span>` : ""}
+          </div>
           ${
             !game.locked
-              ? `<button type="submit" class="px-7 py-3.5 rounded-2xl bg-violet-600 text-white font-black text-base btn-3d">Kiểm tra ✓</button>`
+              ? `<button type="submit" class="px-7 py-3.5 rounded-2xl bg-violet-600 text-white font-black text-base btn-3d">Kiểm tra ↵</button>`
               : ""
           }
         </form>
@@ -883,7 +915,7 @@ window.StudentApp = (function () {
           ${cue ? `<span class="px-3.5 py-1.5 rounded-xl bg-indigo-100 border-2 border-indigo-300 text-indigo-900 font-black text-sm">⚙️ Động từ gợi ý: (${LQ.esc(cue)})</span>` : ""}
         </div>
         <div class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-relaxed mb-6">
-          <span class="text-slate-400 mr-1.5">#${q.q_number}.</span> ${highlightBlanks(q.prompt)}
+          <span class="text-slate-400 mr-1.5">#${q.q_number}.</span> ${highlightBlanks(q.prompt, blanks === 1 ? filledCorrectWord : "")}
         </div>
         <form id="text-ans-form" class="space-y-3">
           ${
@@ -892,23 +924,27 @@ window.StudentApp = (function () {
                   <div>
                     <label class="text-xs font-extrabold text-slate-500 mb-1 block">Chỗ trống 1</label>
                     <input id="ans-input-1" type="text" autocomplete="off" spellcheck="false" placeholder="Ví dụ: had / did"
-                      value="${LQ.esc((game.lastTypedParts && game.lastTypedParts[0]) || "")}" ${game.locked ? "disabled" : ""}
-                      class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-indigo-500 focus:outline-none text-lg font-extrabold" />
+                      value="${LQ.esc((game.lastTypedParts && game.lastTypedParts[0]) || "")}" ${game.locked ? "readonly" : ""}
+                      class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-indigo-500 focus:outline-none text-lg font-extrabold transition ${inpStateCls}" />
                   </div>
                   <div>
                     <label class="text-xs font-extrabold text-slate-500 mb-1 block">Chỗ trống 2</label>
                     <input id="ans-input-2" type="text" autocomplete="off" spellcheck="false" placeholder="Ví dụ: started / realise"
-                      value="${LQ.esc((game.lastTypedParts && game.lastTypedParts[1]) || "")}" ${game.locked ? "disabled" : ""}
-                      class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-indigo-500 focus:outline-none text-lg font-extrabold" />
+                      value="${LQ.esc((game.lastTypedParts && game.lastTypedParts[1]) || "")}" ${game.locked ? "readonly" : ""}
+                      class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-indigo-500 focus:outline-none text-lg font-extrabold transition ${inpStateCls}" />
                   </div>
                 </div>`
-              : `<input id="ans-input-1" type="text" autocomplete="off" spellcheck="false" placeholder="Nhập dạng đúng của động từ..."
-                  value="${LQ.esc(game.lastTyped || "")}" ${game.locked ? "disabled" : ""}
-                  class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-300 focus:border-indigo-500 focus:outline-none text-lg font-extrabold" />`
+              : `<div class="relative">
+                  <input id="ans-input-1" type="text" autocomplete="off" spellcheck="false" placeholder="Nhập dạng đúng của động từ rồi bấm Enter..."
+                    value="${LQ.esc(game.lastTyped || "")}" ${game.locked ? "readonly" : ""}
+                    class="w-full px-4 py-3.5 pr-11 rounded-2xl border-2 border-slate-300 focus:border-indigo-500 focus:outline-none text-lg font-extrabold transition ${inpStateCls}" />
+                  ${isCorrect ? `<span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-emerald-600 font-black text-2xl">✓</span>` : ""}
+                  ${isWrong ? `<span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-rose-600 font-black text-2xl">✕</span>` : ""}
+                </div>`
           }
           ${
             !game.locked
-              ? `<button type="submit" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-indigo-600 text-white font-black text-base btn-3d">Kiểm tra ✓</button>`
+              ? `<button type="submit" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-indigo-600 text-white font-black text-base btn-3d">Kiểm tra ↵</button>`
               : ""
           }
         </form>
@@ -927,7 +963,7 @@ window.StudentApp = (function () {
       bodyHtml = `
         <div class="mb-3 flex items-center justify-between flex-wrap gap-2">
           <span class="text-xs font-extrabold text-rose-700 bg-rose-50 px-3 py-1 rounded-lg border border-rose-200">
-            🔍 Bước 1: Bấm vào từ (hoặc cụm từ) bị sai trong câu dưới đây
+            🔍 Bấm từ sai → gõ phần sửa → bấm Enter
           </span>
           ${
             !game.locked
@@ -938,12 +974,12 @@ window.StudentApp = (function () {
           }
         </div>
 
-        <div class="p-5 rounded-2xl bg-slate-50 border-2 border-slate-200 mb-5 leading-loose">
+        <div class="p-5 rounded-2xl border-2 mb-5 leading-loose transition ${isCorrect ? "bg-emerald-50 border-emerald-400" : "bg-slate-50 border-slate-200"}">
           <span class="text-slate-400 font-black mr-2">#${q.q_number}.</span>
           ${tokens
             .map((tok, i) => {
               const picked = game.errSelectedIndices.includes(i);
-              return `<button type="button" class="err-token ${picked ? "picked" : ""}" data-tidx="${i}" ${game.locked ? "disabled" : ""}>${LQ.esc(tok)}</button>`;
+              return `<button type="button" class="err-token ${picked ? (isCorrect ? "!bg-emerald-500 !text-white !border-emerald-600 !no-underline" : "picked") : ""}" data-tidx="${i}" ${game.locked ? "disabled" : ""}>${LQ.esc(tok)}</button>`;
             })
             .join(" ")}
         </div>
@@ -953,26 +989,26 @@ window.StudentApp = (function () {
             game.errFullMode
               ? `<div>
                   <label class="text-xs font-extrabold text-slate-600 mb-1 block">Viết lại cả câu đã sửa đúng:</label>
-                  <input id="ans-input-1" type="text" autocomplete="off" placeholder="Nhập cả câu đã sửa..."
-                    value="${LQ.esc(game.lastTyped || "")}" ${game.locked ? "disabled" : ""}
-                    class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-300 focus:border-rose-500 focus:outline-none text-base font-bold" />
+                  <input id="ans-input-1" type="text" autocomplete="off" placeholder="Nhập cả câu đã sửa rồi bấm Enter..."
+                    value="${LQ.esc(game.lastTyped || "")}" ${game.locked ? "readonly" : ""}
+                    class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-300 focus:border-rose-500 focus:outline-none text-base font-bold transition ${inpStateCls}" />
                 </div>`
               : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div class="p-3.5 rounded-2xl bg-rose-50 border-2 border-rose-200">
-                    <div class="text-[11px] font-extrabold text-rose-600 uppercase">Phần bạn chọn là sai:</div>
-                    <div class="font-black text-rose-900 text-lg mt-0.5">${pickedPhrase ? LQ.esc(pickedPhrase) : "<span class='text-rose-300 font-semibold text-sm'>Chưa bấm chọn từ nào...</span>"}</div>
+                  <div class="p-3.5 rounded-2xl border-2 transition ${isCorrect ? "bg-emerald-50 border-emerald-400" : "bg-rose-50 border-rose-200"}">
+                    <div class="text-[11px] font-extrabold uppercase ${isCorrect ? "text-emerald-700" : "text-rose-600"}">Phần bạn chọn là sai:</div>
+                    <div class="font-black text-lg mt-0.5 ${isCorrect ? "text-emerald-900" : "text-rose-900"}">${pickedPhrase ? LQ.esc(pickedPhrase) : "<span class='text-rose-300 font-semibold text-sm'>Chưa bấm chọn từ nào...</span>"}</div>
                   </div>
                   <div>
-                    <label class="text-xs font-extrabold text-emerald-700 mb-1 block">Bước 2: Sửa thành</label>
-                    <input id="ans-input-1" type="text" autocomplete="off" spellcheck="false" placeholder="Nhập từ/cụm sửa đúng..."
-                      value="${LQ.esc(game.lastTyped || "")}" ${game.locked ? "disabled" : ""}
-                      class="w-full px-4 py-3 rounded-2xl border-2 border-emerald-300 focus:border-emerald-600 focus:outline-none text-lg font-extrabold" />
+                    <label class="text-xs font-extrabold text-emerald-700 mb-1 block">Sửa thành:</label>
+                    <input id="ans-input-1" type="text" autocomplete="off" spellcheck="false" placeholder="Gõ từ sửa đúng rồi bấm Enter..."
+                      value="${LQ.esc(game.lastTyped || "")}" ${game.locked ? "readonly" : ""}
+                      class="w-full px-4 py-3 rounded-2xl border-2 border-emerald-300 focus:border-emerald-600 focus:outline-none text-lg font-extrabold transition ${inpStateCls}" />
                   </div>
                 </div>`
           }
           ${
             !game.locked
-              ? `<button type="submit" class="px-8 py-3.5 rounded-2xl bg-rose-600 text-white font-black text-base btn-3d">Bắt lỗi & Sửa ngay 🔍</button>`
+              ? `<button type="submit" class="px-8 py-3.5 rounded-2xl bg-rose-600 text-white font-black text-base btn-3d">Bắt lỗi & Sửa ngay ↵</button>`
               : ""
           }
         </form>
@@ -984,16 +1020,24 @@ window.StudentApp = (function () {
       const chunks = (q.extra_data && q.extra_data.chunks) || [];
       const builtSentence = buildReorderString(game.reorderPicked.map((i) => chunks[i]));
       bodyHtml = `
-        <div class="text-xs font-extrabold text-amber-700 mb-3">🧩 Bấm lần lượt các thẻ từ bên dưới để ghép thành câu hoàn chỉnh (#${q.q_number}):</div>
+        <div class="text-xs font-extrabold text-amber-700 mb-3">🧩 Bấm các thẻ từ để ghép câu (#${q.q_number}) · ⌨️ <strong>Backspace</strong> để hoàn tác, <strong>Enter</strong> để chấm</div>
 
         <!-- Answer Drop Zone -->
-        <div class="min-h-[82px] p-4 rounded-2xl bg-amber-50/70 border-2 border-dashed border-amber-300 flex flex-wrap items-center gap-2 mb-5">
+        <div class="min-h-[82px] p-4 rounded-2xl border-2 flex flex-wrap items-center gap-2 mb-5 transition ${
+          isCorrect
+            ? "bg-emerald-50 border-emerald-500 ring-4 ring-emerald-200/60"
+            : isWrong
+            ? "bg-rose-50 border-rose-400"
+            : "bg-amber-50/70 border-dashed border-amber-300"
+        }">
           ${
             game.reorderPicked.length
               ? game.reorderPicked
                   .map(
                     (cIdx, pos) => `
-                  <button type="button" class="picked-tile word-chip !border-amber-400 !bg-white text-slate-900" data-pos="${pos}" ${game.locked ? "disabled" : ""}>
+                  <button type="button" class="picked-tile word-chip ${
+                    isCorrect ? "!border-emerald-500 !bg-emerald-500 !text-white" : "!border-amber-400 !bg-white text-slate-900"
+                  }" data-pos="${pos}" ${game.locked ? "disabled" : ""}>
                     ${LQ.esc(chunks[cIdx])}
                   </button>`
                   )
@@ -1003,7 +1047,7 @@ window.StudentApp = (function () {
         </div>
 
         <!-- Preview Sentence -->
-        ${builtSentence ? `<div class="text-sm font-bold text-slate-500 mb-4">Câu hiện tại: <span class="text-slate-900 font-black">${LQ.esc(builtSentence)}</span></div>` : ""}
+        ${builtSentence ? `<div class="text-sm font-bold text-slate-500 mb-4">Câu hiện tại: <span class="${isCorrect ? "text-emerald-700" : "text-slate-900"} font-black">${LQ.esc(builtSentence)}</span></div>` : ""}
 
         <!-- Source Word Bank -->
         <div class="flex flex-wrap gap-2.5 mb-6">
@@ -1019,7 +1063,7 @@ window.StudentApp = (function () {
           !game.locked
             ? `<div class="flex items-center gap-3">
                 <button type="button" id="submit-reorder-btn" class="px-8 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-base btn-3d" ${game.reorderPicked.length === 0 ? "disabled" : ""}>
-                  Kiểm tra câu ✓
+                  Kiểm tra câu ↵
                 </button>
                 <button type="button" id="reset-reorder-btn" class="px-4 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">
                   🔄 Xếp lại
@@ -1037,51 +1081,59 @@ window.StudentApp = (function () {
         <div class="p-5 rounded-2xl bg-orange-50/70 border-2 border-orange-200 mb-5 space-y-2.5">
           <div class="flex items-center justify-between flex-wrap gap-2">
             <span class="text-xs font-black uppercase text-orange-700">👑 Câu gốc (#${q.q_number})</span>
-            ${kw ? `<span id="kw-badge" class="px-3.5 py-1 rounded-xl bg-orange-600 text-white font-black text-xs tracking-wider">TỪ BẮT BUỘC: ${LQ.esc(kw)}</span>` : ""}
+            ${kw ? `<span id="kw-badge" class="px-3.5 py-1 rounded-xl ${isCorrect ? "bg-emerald-600" : "bg-orange-600"} text-white font-black text-xs tracking-wider">${isCorrect ? "✓ " : "TỪ BẮT BUỘC: "}${LQ.esc(kw)}</span>` : ""}
           </div>
           <div class="text-xl font-extrabold text-slate-900">${LQ.esc(q.prompt)}</div>
         </div>
 
         <form id="text-ans-form" class="space-y-3">
-          <input id="ans-input-1" type="text" autocomplete="off" placeholder="Viết lại câu sao cho nghĩa không đổi (giữ nguyên từ ${LQ.esc(kw)})..."
-            value="${LQ.esc(game.lastTyped || "")}" ${game.locked ? "disabled" : ""}
-            class="w-full px-4 py-4 rounded-2xl border-2 border-slate-300 focus:border-orange-500 focus:outline-none text-base sm:text-lg font-bold text-slate-900" />
+          <div class="relative">
+            <input id="ans-input-1" type="text" autocomplete="off" placeholder="Viết lại câu (giữ nguyên từ ${LQ.esc(kw)}) rồi bấm Enter..."
+              value="${LQ.esc(game.lastTyped || "")}" ${game.locked ? "readonly" : ""}
+              class="w-full px-4 py-4 pr-11 rounded-2xl border-2 border-slate-300 focus:border-orange-500 focus:outline-none text-base sm:text-lg font-bold text-slate-900 transition ${inpStateCls}" />
+            ${isCorrect ? `<span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-emerald-600 font-black text-2xl">✓</span>` : ""}
+            ${isWrong ? `<span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-rose-600 font-black text-2xl">✕</span>` : ""}
+          </div>
           ${
             !game.locked
-              ? `<button type="submit" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-orange-500 to-rose-500 text-white font-black text-base btn-3d">Chốt đáp án 👑</button>`
+              ? `<button type="submit" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-orange-500 to-rose-500 text-white font-black text-base btn-3d">Chốt đáp án ↵</button>`
               : ""
           }
         </form>
       `;
     }
 
-    // Feedback Banner
+    // Streamlined Feedback Banner
     let feedbackHtml = "";
     if (game.locked && game.feedback) {
       const fb = game.feedback;
       feedbackHtml = `
-        <div class="mt-6 p-5 rounded-2xl border-2 anim-pop ${
-          fb.is_correct ? "bg-emerald-50 border-emerald-300" : "bg-rose-50 border-rose-300 anim-shake"
+        <div class="mt-5 p-4 rounded-2xl border-2 anim-pop ${
+          fb.is_correct ? "bg-emerald-50 border-emerald-400" : "bg-rose-50 border-rose-300 anim-shake"
         }">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="space-y-1">
-              <div class="font-black text-lg ${fb.is_correct ? "text-emerald-800" : "text-rose-800"}">
-                ${fb.is_correct ? `🎉 Chính xác! +${fb.xp_delta} XP` : "❌ Chưa chính xác!"}
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-black text-base ${fb.is_correct ? "text-emerald-800" : "text-rose-800"}">
+                  ${fb.is_correct ? `✅ Chính xác! +${fb.xp_delta} XP` : "❌ Chưa chính xác!"}
+                </span>
+                ${fb.is_correct && autoNextEnabled ? `<span class="text-[11px] font-bold text-emerald-700 animate-pulse">⚡ Đang tự chuyển câu...</span>` : ""}
               </div>
               ${
                 !fb.is_correct
                   ? `<div class="text-sm font-bold text-slate-800">
                       Đáp án đúng: <span class="text-emerald-700 font-black">${LQ.esc(fb.correct_answer)}</span>
-                      ${fb.full_corrected ? `<div class="text-xs text-emerald-800 mt-0.5">Câu hoàn chỉnh: <strong>${LQ.esc(fb.full_corrected)}</strong></div>` : ""}
+                      ${fb.full_corrected ? `<div class="text-xs text-emerald-800 mt-0.5">Câu đúng: <strong>${LQ.esc(fb.full_corrected)}</strong></div>` : ""}
                     </div>`
                   : ""
               }
-              ${fb.explanation ? `<div class="text-sm text-slate-700">💡 <strong>Căn cứ:</strong> ${LQ.esc(fb.explanation)}</div>` : ""}
+              ${fb.explanation ? `<div class="text-xs sm:text-sm text-slate-700">💡 <strong>Căn cứ:</strong> ${LQ.esc(fb.explanation)}</div>` : ""}
             </div>
-            <button id="next-q-btn" class="px-7 py-3 rounded-2xl text-white font-black text-sm shrink-0 btn-3d ${
+            <button id="next-q-btn" class="px-5 py-2.5 rounded-xl text-white font-black text-sm shrink-0 btn-3d flex items-center justify-center gap-2 ${
               fb.is_correct ? "bg-emerald-600" : "bg-rose-600"
             }">
-              ${game.idx + 1 < total ? "Câu tiếp theo →" : "Xem kết quả 🏆"}
+              <span>${game.idx + 1 < total ? "Tiếp tục →" : "Kết quả 🏆"}</span>
+              <span class="kbd-hint hidden sm:inline-flex">Enter / Space / →</span>
             </button>
           </div>
         </div>
@@ -1092,23 +1144,31 @@ window.StudentApp = (function () {
       <div class="min-h-screen flex flex-col">
         <!-- Game HUD -->
         <header class="sticky top-0 z-30 bg-white border-b-2 border-slate-200 px-4 py-3">
-          <div class="max-w-4xl mx-auto flex items-center gap-3 sm:gap-4">
+          <div class="max-w-4xl mx-auto flex items-center gap-2.5 sm:gap-4">
             <button id="quit-game" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-xs text-slate-700 shrink-0">✕ Thoát</button>
-            <div class="flex-1">
+            <div class="flex-1 min-w-0">
               <div class="flex justify-between text-[11px] font-extrabold text-slate-500 mb-1">
-                <span>${LQ.esc(game.lesson_code)} · ${LQ.esc(game.section.title_vi)}</span>
-                <span>Câu ${game.idx + 1} / ${total}</span>
+                <span class="truncate">${LQ.esc(game.lesson_code)} · ${LQ.esc(game.section.title_vi)}</span>
+                <span class="shrink-0 ml-2">Câu ${game.idx + 1} / ${total}</span>
               </div>
               <div class="h-3 rounded-full bg-slate-100 overflow-hidden border border-slate-200">
                 <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background:${LQ.esc(game.theme_color)}"></div>
               </div>
             </div>
+            <button id="toggle-autonext" title="Tự động chuyển sang câu tiếp theo sau khi trả lời đúng"
+              class="px-2.5 py-1.5 rounded-xl border-2 text-[11px] font-extrabold shrink-0 transition ${
+                autoNextEnabled
+                  ? "bg-emerald-100 border-emerald-400 text-emerald-800"
+                  : "bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300"
+              }">
+              ⚡ ${autoNextEnabled ? "Tự chuyển: BẬT" : "Tự chuyển"}
+            </button>
             ${
               game.combo >= 2
-                ? `<div class="px-3 py-1 rounded-xl bg-orange-500 text-white font-black text-xs anim-combo shrink-0">🔥 x${game.combo}</div>`
+                ? `<div class="px-2.5 py-1 rounded-xl bg-orange-500 text-white font-black text-xs anim-combo shrink-0">🔥 x${game.combo}</div>`
                 : ""
             }
-            <div class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 font-black text-xs shrink-0">+${game.xp} XP</div>
+            <div class="px-2.5 py-1.5 rounded-xl bg-amber-100 text-amber-800 font-black text-xs shrink-0">+${game.xp} XP</div>
           </div>
         </header>
 
@@ -1127,20 +1187,29 @@ window.StudentApp = (function () {
       </div>
     `;
 
-    // Bind Quit
+    // Bind Quit & Auto-Next Toggle
     document.getElementById("quit-game").onclick = () => {
       clearGameKeyListener();
       if (game.mode === "quest" && game.lesson_id) openLessonMap(game.lesson_id);
       else loadAndRenderHome();
     };
+    document.getElementById("toggle-autonext").onclick = () => {
+      autoNextEnabled = !autoNextEnabled;
+      localStorage.setItem("lq_autonext", autoNextEnabled ? "1" : "0");
+      SoundFX.click();
+      LQ.toast(autoNextEnabled ? "Đã bật Tự chuyển câu khi làm đúng ⚡" : "Đã tắt Tự chuyển câu (dùng Enter / Space / → để chuyển)", "info");
+      renderQuestionArena();
+    };
 
-    // Bind Next Button + Enter key
+    // Bind Next Button + Universal Keyboard Advance (Enter, Space, ArrowRight, Tab)
     if (game.locked) {
       const nextBtn = document.getElementById("next-q-btn");
       const advance = () => {
+        clearGameKeyListener();
         SoundFX.click();
         game.idx++;
         game.locked = false;
+        game.lockedAt = 0;
         game.feedback = null;
         game.lastPicked = "";
         game.lastTyped = "";
@@ -1152,13 +1221,25 @@ window.StudentApp = (function () {
         renderQuestionArena();
       };
       if (nextBtn) nextBtn.onclick = advance;
+
+      // Blur any focused readonly input so Space/ArrowRight never scrolls/edits
+      if (document.activeElement && document.activeElement.blur) {
+        document.activeElement.blur();
+      }
+
       keydownHandler = (e) => {
-        if (e.key === "Enter") {
+        if (Date.now() - (game.lockedAt || 0) < 120) return;
+        if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight" || e.key === "Tab") {
           e.preventDefault();
           advance();
         }
       };
       window.addEventListener("keydown", keydownHandler);
+
+      // Optional auto-advance after brief green flash when correct
+      if (autoNextEnabled && isCorrect) {
+        autoAdvanceTimer = setTimeout(() => advance(), 850);
+      }
       return;
     }
 
@@ -1171,6 +1252,7 @@ window.StudentApp = (function () {
         const map = { "1": "A", "2": "B", "3": "C", "4": "D", a: "A", b: "B", c: "C", d: "D" };
         const k = map[e.key.toLowerCase()];
         if (k) {
+          e.preventDefault();
           const btn = document.querySelector(`.option-tile[data-opt="${k}"]`);
           if (btn && !btn.disabled) submitSingleAnswer(k);
         }
@@ -1178,7 +1260,18 @@ window.StudentApp = (function () {
       window.addEventListener("keydown", keydownHandler);
     } else if (q.game_type === "word_form" || q.game_type === "verb_form" || q.game_type === "rewrite") {
       const inp1 = document.getElementById("ans-input-1");
+      const inp2 = document.getElementById("ans-input-2");
       if (inp1) inp1.focus();
+
+      // Smooth Enter in blank 1 -> jumps to blank 2 if dual-blank!
+      if (inp1 && inp2) {
+        inp1.onkeydown = (e) => {
+          if (e.key === "Enter" && !inp2.value.trim()) {
+            e.preventDefault();
+            inp2.focus();
+          }
+        };
+      }
 
       // Live keyword indicator for rewrite
       if (q.game_type === "rewrite" && inp1 && q.extra_data && q.extra_data.keyword) {
@@ -1199,7 +1292,6 @@ window.StudentApp = (function () {
       if (form) {
         form.onsubmit = (e) => {
           e.preventDefault();
-          const inp2 = document.getElementById("ans-input-2");
           if (inp2) {
             const v1 = inp1.value.trim();
             const v2 = inp2.value.trim();
@@ -1226,6 +1318,8 @@ window.StudentApp = (function () {
         toggleBtn.onclick = () => {
           game.errFullMode = !game.errFullMode;
           renderQuestionArena();
+          const inp = document.getElementById("ans-input-1");
+          if (inp) inp.focus();
         };
       }
       document.querySelectorAll(".err-token").forEach((btn) => {
@@ -1299,10 +1393,23 @@ window.StudentApp = (function () {
         game.reorderPicked = [];
         renderQuestionArena();
       };
-      document.getElementById("submit-reorder-btn").onclick = () => {
+      const submitReorder = () => {
+        if (!game.reorderPicked.length) return;
         const sentence = buildReorderString(game.reorderPicked.map((i) => chunks[i]));
         submitSingleAnswer(sentence);
       };
+      document.getElementById("submit-reorder-btn").onclick = submitReorder;
+      keydownHandler = (e) => {
+        if (e.key === "Enter" && game.reorderPicked.length > 0) {
+          e.preventDefault();
+          submitReorder();
+        } else if (e.key === "Backspace" && game.reorderPicked.length > 0) {
+          e.preventDefault();
+          game.reorderPicked.pop();
+          renderQuestionArena();
+        }
+      };
+      window.addEventListener("keydown", keydownHandler);
     }
   }
 
@@ -1316,7 +1423,13 @@ window.StudentApp = (function () {
     return out.trim();
   }
 
-  function highlightBlanks(text) {
+  function highlightBlanks(text, filledCorrect = "") {
+    if (filledCorrect) {
+      return LQ.esc(text).replace(
+        /_{3,}/,
+        `<span class="inline-block px-3 py-0.5 mx-1 rounded-lg bg-emerald-500 text-white font-black shadow-sm anim-pop">${LQ.esc(filledCorrect)} ✓</span>`
+      );
+    }
     return LQ.esc(text).replace(/_{3,}/g, `<span class="inline-block px-3 py-0.5 mx-1 rounded-lg bg-teal-50 border-b-4 border-teal-400 text-teal-700 font-black">______</span>`);
   }
 
@@ -1324,6 +1437,7 @@ window.StudentApp = (function () {
     if (game.locked) return;
     const q = game.questions[game.idx];
     game.locked = true;
+    game.lockedAt = Date.now();
     game.lastPicked = answerStr;
     const spent = Date.now() - game.qStartedAt;
 
@@ -1350,6 +1464,7 @@ window.StudentApp = (function () {
         SoundFX.wrong();
       }
       game.feedback = res;
+      game.lockedAt = Date.now();
       renderQuestionArena();
     } catch (err) {
       game.locked = false;
