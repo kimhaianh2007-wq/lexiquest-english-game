@@ -1,0 +1,257 @@
+"""Lesson 05: Evidence & decisions (Bằng chứng và quyết định) — 100 questions + Theory + Teacher Key."""
+
+from seed_lesson_01 import _mcq, _wf, _vf, _cloze, _err, _reord, _rew
+
+
+def get_lesson_05():
+    return {
+        "lesson_code": "LESSON 05",
+        "title_en": "Evidence & decisions",
+        "title_vi": "Bằng chứng và quyết định",
+        "level_tag": "Nâng cao · B2–C1",
+        "theme_color": "#9a3412",
+        "theory": {
+            "grammar_cards": [
+                {
+                    "title": "Đảo ngữ sau cụm giới hạn",
+                    "body": "Khi rarely, only after hoặc not until đứng đầu câu, đảo trợ động từ ở mệnh đề chính. Nếu câu không có trợ động từ, thêm do, does hoặc did.",
+                    "example": "Only when we checked the totals did we notice the gap.",
+                },
+                {
+                    "title": "Điều kiện hỗn hợp",
+                    "body": "Tách thời điểm của điều kiện và kết quả. Had + V3 nêu giả định quá khứ. Nếu hệ quả thuộc hiện tại, dùng would + V thay vì would have + V3.",
+                    "example": "If we had kept the file, we would have the evidence now.",
+                },
+                {
+                    "title": "Tường thuật có khoảng cách thời gian",
+                    "body": "Sau is believed hoặc is alleged, dùng to have + V3 khi sự việc xảy ra trước lời tường thuật. Đổi sang to have been + V3 nếu chủ ngữ chịu tác động.",
+                    "example": "The records are believed to have been destroyed in 2018.",
+                },
+                {
+                    "title": "Giả định thức và lập luận thận trọng",
+                    "body": "Sau insist hoặc recommend với nghĩa yêu cầu, dùng that + chủ ngữ + V nguyên mẫu trong giả định thức. Bị động tương ứng là be + V3.",
+                    "example": "The panel recommended that each claim be checked independently.",
+                },
+            ],
+            "key_phrases": [
+                {"en": "hinge on", "vi": "phụ thuộc vào"},
+                {"en": "account for", "vi": "giải thích"},
+                {"en": "a source of bias", "vi": "nguồn gây sai lệch"},
+                {"en": "a defensible claim", "vi": "nhận định có căn cứ"},
+            ],
+            "guided_example": {
+                "prompt": "We had barely begun when the alarm rang. (SOONER)",
+                "answer": "No sooner had we begun than the alarm rang.",
+                "note": "Đảo had lên trước we. Dùng than với no sooner, còn hardly và scarcely thường đi với when.",
+            },
+            "references": "Destination B2 · Units 9, 13, 15, 27–28 / Building Vocabulary Skills · Word Parts / 4000 Essential English Words 3 · Units 1, 2, 7",
+        },
+        "sections": [
+            {
+                "section_code": "A",
+                "title_vi": "Dạng từ",
+                "instruction_vi": "Chọn một đáp án đúng nhất.",
+                "game_type": "mcq",
+                "skill_tag": "Dạng từ",
+                "questions": [
+                    _mcq(1, "The two witnesses provided sharply ______ accounts that could not be reconciled.", "conflicted", "conflicting", "conflicts", "conflict", "B", "conflicting accounts = lời khai mâu thuẫn"),
+                    _mcq(2, "The survey was designed to assess the ______ of the proposed scheme.", "infeasible", "feasibility", "feasibly", "feasible", "B", "the feasibility of = tính khả thi"),
+                    _mcq(3, "The committee remained ______ of the proposed explanation.", "sceptical", "sceptic", "scepticism", "sceptically", "A", "remain + tính từ, sceptical of"),
+                    _mcq(4, "The analyst was ______ cautious in interpreting such limited data.", "appropriateness", "appropriately", "appropriate", "appropriation", "B", "trạng từ bổ nghĩa cho cautious"),
+                    _mcq(5, "The evidence was too ______ to justify a firm verdict.", "inconclusively", "conclusion", "inconclusive", "conclude", "C", "too + tính từ, chưa đủ để kết luận"),
+                    _mcq(6, "The company agreed to ______ staff for the extra hours worked.", "compensate", "compensatory", "compensation", "compensated", "A", "agree to + V, compensate someone for"),
+                    _mcq(7, "Her refusal to disclose the data undermined her ______.", "credibility", "incredible", "credibly", "credible", "A", "danh từ sau her, nghĩa là uy tín"),
+                    _mcq(8, "The figures have been ______ adjusted to account for inflation.", "systematise", "systematically", "systematic", "system", "B", "trạng từ bổ nghĩa cho adjusted"),
+                    _mcq(9, "An independent review could ______ public trust in the process.", "strong", "strength", "strengthen", "strongly", "C", "could + V, strengthen = củng cố"),
+                    _mcq(10, "The chair questioned the ______ of excluding part-time staff from the survey.", "justification", "justified", "justify", "justifiably", "A", "the justification for = lý do biện minh cho"),
+                ],
+            },
+            {
+                "section_code": "B",
+                "title_vi": "Giới từ và cụm cố định",
+                "instruction_vi": "Chọn một đáp án đúng nhất.",
+                "game_type": "mcq",
+                "skill_tag": "Giới từ & Cụm cố định",
+                "questions": [
+                    _mcq(11, "The outcome hinges ______ whether the board approves the budget.", "in", "to", "from", "on", "D", "hinge on = phụ thuộc vào"),
+                    _mcq(12, "The results are consistent ______ our initial hypothesis.", "for", "with", "to", "of", "B", "consistent with"),
+                    _mcq(13, "There is little scope ______ further negotiation.", "against", "at", "for", "by", "C", "scope for = dư địa để"),
+                    _mcq(14, "The decline cannot be attributed solely ______ automation.", "with", "by", "of", "to", "D", "attribute A to B"),
+                    _mcq(15, "The policy is subject ______ annual review.", "by", "to", "of", "with", "B", "subject to = chịu sự điều chỉnh của"),
+                    _mcq(16, "We must distinguish ______ correlation and causation.", "between", "from", "into", "among", "A", "distinguish between A and B"),
+                    _mcq(17, "The team was reluctant to depart ______ established practice.", "from", "with", "into", "to", "A", "depart from = đi khác"),
+                    _mcq(18, "The benefits must be weighed ______ the potential risks.", "into", "through", "onto", "against", "D", "weigh A against B = cân nhắc hai mặt"),
+                    _mcq(19, "The proposal was rejected ______ the grounds that it was impractical.", "for", "by", "at", "on", "D", "on the grounds that"),
+                    _mcq(20, "The committee reached a decision ______ spite of considerable opposition.", "by", "on", "in", "at", "C", "in spite of + cụm danh từ"),
+                ],
+            },
+            {
+                "section_code": "C",
+                "title_vi": "Từ nối và quan hệ ý nghĩa",
+                "instruction_vi": "Chọn một đáp án đúng nhất.",
+                "game_type": "mcq",
+                "skill_tag": "Từ nối & Quan hệ ý nghĩa",
+                "questions": [
+                    _mcq(21, "______ the sample is small, the pattern is remarkably consistent.", "Despite", "Though", "Nevertheless", "In spite of", "B", "nhượng bộ trước mệnh đề"),
+                    _mcq(22, "The policy cut costs. ______, it placed a heavier burden on junior staff.", "Likewise", "However", "For instance", "Therefore", "B", "đưa ra mặt tương phản"),
+                    _mcq(23, "The estimate excludes overheads and is ______ likely to be too low.", "nonetheless", "conversely", "therefore", "instead", "C", "suy ra hệ quả"),
+                    _mcq(24, "______ the figures are correct, the conclusion still does not follow.", "Owing to", "Even if", "Nevertheless", "In spite of", "B", "nhượng bộ giả định"),
+                    _mcq(25, "The first study relied on interviews, ______ the second used payroll records.", "hence", "otherwise", "whereas", "moreover", "C", "đặt hai phương pháp cạnh nhau"),
+                    _mcq(26, "The survey is useful ______ it reveals patterns that individual cases obscure.", "despite", "consequently", "irrespective of", "in that", "D", "in that = ở chỗ"),
+                    _mcq(27, "The grant will be renewed ______ all spending is documented.", "despite", "regardless of", "consequently", "on condition that", "D", "đặt điều kiện cấp lại"),
+                    _mcq(28, "The firm revised its forecast ______ new evidence of falling demand.", "whereas", "in order that", "in light of", "even though", "C", "xét đến thông tin mới"),
+                    _mcq(29, "Costs fell without any reduction in quality. ______, efficiency improved.", "Even so", "By contrast", "On the contrary", "In other words", "D", "diễn đạt lại cùng ý"),
+                    _mcq(30, "The sample was drawn from one office. ______, the results should not be generalised.", "Similarly", "Accordingly", "Nevertheless", "By contrast", "B", "kết luận theo sau hạn chế"),
+                ],
+            },
+            {
+                "section_code": "D",
+                "title_vi": "Thì và cấu trúc động từ",
+                "instruction_vi": "Chọn một đáp án đúng nhất.",
+                "game_type": "mcq",
+                "skill_tag": "Thì & Cấu trúc động từ",
+                "questions": [
+                    _mcq(31, "Had the auditors arrived earlier, they ______ the discrepancy that morning.", "would have detected", "will detect", "detected", "would detect", "A", "đảo ngữ điều kiện loại 3"),
+                    _mcq(32, "Rarely ______ such a convincing defence of this policy.", "have we heard", "did we heard", "we have heard", "we hear", "A", "rarely đứng đầu, đảo trợ động từ"),
+                    _mcq(33, "Not until the meeting ended ______ the error.", "she noticed", "she did notice", "had she notice", "did she notice", "D", "đảo ngữ ở mệnh đề chính"),
+                    _mcq(34, "The figures are believed ______ deliberately altered before publication.", "to being", "have been", "having been", "to have been", "D", "nguyên mẫu hoàn thành bị động"),
+                    _mcq(35, "The chair insisted that each member ______ a declaration.", "signing", "to sign", "sign", "signs", "C", "giả định thức theo sau yêu cầu"),
+                    _mcq(36, "If I had accepted the post, I ______ in Singapore now.", "would be", "am being", "will be", "had been", "A", "giả định quá khứ, kết quả hiện tại"),
+                    _mcq(37, "Under no circumstances ______ confidential files be copied.", "do", "have", "should", "ought", "C", "đảo ngữ với động từ khuyết thiếu"),
+                    _mcq(38, "No sooner had we signed the contract ______ the client withdrew.", "when", "then", "that", "than", "D", "no sooner … than"),
+                    _mcq(39, "The researchers are thought ______ the figures last year.", "to misreading", "having misread", "to have misread", "to be misread", "C", "hành động chủ động đã xảy ra"),
+                    _mcq(40, "Were the grant ______ withdrawn, the trial would end.", "to be", "being", "been", "have been", "A", "were + chủ ngữ + to be + V3"),
+                ],
+            },
+            {
+                "section_code": "E",
+                "title_vi": "Cấu tạo từ",
+                "instruction_vi": "Biến đổi từ gốc trong ngoặc để điền vào chỗ trống.",
+                "game_type": "word_form",
+                "skill_tag": "Cấu tạo từ",
+                "questions": [
+                    _wf(41, "The board demanded greater ____________ in the selection process.", "TRANSPARENT", "transparency", "danh từ chỉ tính minh bạch"),
+                    _wf(42, "The model rests on two questionable ____________.", "ASSUME", "assumptions", "two + danh từ số nhiều"),
+                    _wf(43, "We must assess the long-term ____________ of the business.", "VIABLE", "viability", "viability = khả năng tồn tại"),
+                    _wf(44, "The figures were ____________ high in relation to the team's small size.", "PROPORTION", "disproportionately", "trạng từ chỉ sự mất cân đối"),
+                    _wf(45, "The change had several ____________ consequences that no one had predicted.", "FORESEE", "unforeseen", "phân từ phủ định mang nghĩa ngoài dự kiến"),
+                    _wf(46, "The director accepted full ____________ for the decision.", "RESPONSIBLE", "responsibility", "accept responsibility for"),
+                    _wf(47, "The wage gap has widened ____________ over the past decade.", "CONSIDER", "considerably", "trạng từ chỉ mức độ", hint="một cách đáng kể"),
+                    _wf(48, "There is a striking ____________ between the two accounts of the event.", "SIMILAR", "similarity", "a similarity between", hint="điểm tương đồng"),
+                    _wf(49, "The financial cost is small in ____________ with the potential benefits.", "COMPARE", "comparison", "in comparison with"),
+                    _wf(50, "This practice is ethically ____________ and must end.", "DEFEND", "indefensible", "tính từ phủ định sau is", hint="không thể biện minh"),
+                ],
+            },
+            {
+                "section_code": "F",
+                "title_vi": "Chia động từ",
+                "instruction_vi": "Chia động từ cho phù hợp với ngữ cảnh.",
+                "game_type": "verb_form",
+                "skill_tag": "Chia động từ",
+                "questions": [
+                    _vf(51, "Had we received the data in time, we ____________ the report last week.", "would / complete", "would have completed", "điều kiện loại 3 đảo ngữ"),
+                    _vf(52, "If I had trained as an engineer, I ____________ qualified for this post now.", "would / be", "would be", "kết quả hiện tại"),
+                    _vf(53, "It is essential that the evidence ____________ intact.", "giả định thức / keep", "be kept", "giả định thức bị động"),
+                    _vf(54, "The firm is alleged ____________ the law in 2019.", "break", "to have broken", "nguyên mẫu hoàn thành"),
+                    _vf(55, "He denied ____________ access to the files before the audit.", "danh động từ hoàn thành / have", "having had", "having + V3 của have"),
+                    _vf(56, "I'd sooner the committee ____________ its decision until tomorrow.", "postpone", "postponed", "would sooner + chủ ngữ khác + quá khứ"),
+                    _vf(57, "By next June, the team ____________ all six trials.", "tương lai hoàn thành / conduct", "will have conducted", "hoàn tất trước một mốc tương lai"),
+                    _vf(58, "Not until the vote ended ____________ we ____________ how divided the board was.", "realise", "did ... realise", "đảo trợ động từ quá khứ đơn", blanks=2),
+                    _vf(59, "The proposal would have passed had it ____________ more clearly.", "explain", "been explained", "had + chủ ngữ + been + V3"),
+                    _vf(60, "The director regrets ____________ staff sooner.", "danh động từ hoàn thành / not inform", "not having informed", "phủ định của having + V3"),
+                ],
+            },
+            {
+                "section_code": "G",
+                "title_vi": "Điền từ theo ngữ cảnh",
+                "instruction_vi": "Chọn từ trong khung để hoàn thành đoạn văn. Mỗi từ dùng một lần. Có hai từ thừa.",
+                "game_type": "cloze",
+                "skill_tag": "Điền từ ngữ cảnh",
+                "passage_title": "A fair test of flexible hours",
+                "word_bank": ["isolate", "morale", "postpone", "independent", "reluctant", "account", "compensate", "trial", "defensible", "support", "bias", "caution"],
+                "passage_text": (
+                    "A small firm introduced flexible hours for a six-month (61) ________. The managing director "
+                    "expected the change to improve staff (62) ________ and reduce the number of resignations. At first "
+                    "glance, the figures appeared to (63) ________ her view. Fewer employees had left, and output per "
+                    "hour had increased.\n\n"
+                    "An analyst urged (64) ________. The firm had also raised salaries and replaced outdated software. "
+                    "Either change could (65) ________ for some of the improvement. In addition, the survey excluded "
+                    "employees who had already resigned, introducing a potential source of (66) ________.\n\n"
+                    "To (67) ________ the effect of flexible hours, the analyst proposed a second study. Two branches "
+                    "with similar workloads would introduce the policy at different times. The board agreed to (68) "
+                    "________ a permanent decision until the new results were available. It also asked for an (69) "
+                    "________ review of the methods. Only then, the director said, could the company draw a (70) "
+                    "________ conclusion."
+                ),
+                "questions": [
+                    _cloze(61, "A small firm introduced flexible hours for a six-month (61) ________.", "trial", "a six-month trial = thử nghiệm sáu tháng"),
+                    _cloze(62, "The managing director expected the change to improve staff (62) ________...", "morale", "staff morale = tinh thần nhân viên"),
+                    _cloze(63, "At first glance, the figures appeared to (63) ________ her view.", "support", "support a view = củng cố quan điểm"),
+                    _cloze(64, "An analyst urged (64) ________.", "caution", "urge caution = khuyên thận trọng"),
+                    _cloze(65, "Either change could (65) ________ for some of the improvement.", "account", "account for = giải thích"),
+                    _cloze(66, "...introducing a potential source of (66) ________.", "bias", "source of bias = nguồn sai lệch"),
+                    _cloze(67, "To (67) ________ the effect of flexible hours, the analyst proposed a second study.", "isolate", "isolate the effect = tách riêng ảnh hưởng"),
+                    _cloze(68, "The board agreed to (68) ________ a permanent decision...", "postpone", "postpone a decision = hoãn quyết định"),
+                    _cloze(69, "It also asked for an (69) ________ review of the methods.", "independent", "an independent review = đánh giá độc lập"),
+                    _cloze(70, "Only then, the director said, could the company draw a (70) ________ conclusion.", "defensible", "defensible = có thể bảo vệ bằng lập luận"),
+                ],
+            },
+            {
+                "section_code": "H",
+                "title_vi": "Phát hiện và sửa lỗi",
+                "instruction_vi": "Mỗi câu có một lỗi. Chọn phần sai rồi nhập phần sửa đúng.",
+                "game_type": "error_fix",
+                "skill_tag": "Phát hiện & Sửa lỗi",
+                "questions": [
+                    _err(71, "Rarely we have seen such a rapid recovery.", "we have", "have we", "Rarely have we seen such a rapid recovery.", "rarely đầu câu yêu cầu đảo ngữ"),
+                    _err(72, "Had I knew the cost, I would have objected.", "knew", "known", "Had I known the cost, I would have objected.", "had + V3"),
+                    _err(73, "No sooner had we arrived when the meeting began.", "when", "than", "No sooner had we arrived than the meeting began.", "no sooner … than"),
+                    _err(74, "The two sets of figures differ considerable.", "considerable", "considerably", "The two sets of figures differ considerably.", "trạng từ bổ nghĩa cho differ"),
+                    _err(75, "Each applicant is expected submitting two references.", "submitting", "to submit", "Each applicant is expected to submit two references.", "be expected to V"),
+                    _err(76, "The extent of the losses were initially unclear.", "were", "was", "The extent of the losses was initially unclear.", "chủ ngữ trung tâm là extent"),
+                    _err(77, "The committee objected to be excluded from the talks.", "be", "being", "The committee objected to being excluded from the talks.", "object to + V-ing bị động"),
+                    _err(78, "Only after the audit did we understood the problem.", "understood", "understand", "Only after the audit did we understand the problem.", "did + V"),
+                    _err(79, "The findings are consistent to earlier research.", "to", "with", "The findings are consistent with earlier research.", "consistent with"),
+                    _err(80, "If she had followed the advice, she would not have been in debt now.", "would not have been", "would not be", "If she had followed the advice, she would not be in debt now.", "now chỉ kết quả hiện tại của giả định quá khứ"),
+                ],
+            },
+            {
+                "section_code": "I",
+                "title_vi": "Sắp xếp câu",
+                "instruction_vi": "Bấm chọn các cụm từ theo đúng thứ tự để hoàn thành câu.",
+                "game_type": "reorder",
+                "skill_tag": "Sắp xếp câu",
+                "questions": [
+                    _reord(81, ["be destroyed", "these records", "Under no circumstances", "should", "."], "Under no circumstances should these records be destroyed."),
+                    _reord(82, ["Had we", "we would have", "acted differently", "known the risks,", "."], "Had we known the risks, we would have acted differently."),
+                    _reord(83, ["The company", "is believed", "the losses", "to have concealed", "."], "The company is believed to have concealed the losses."),
+                    _reord(84, ["did", "reveal", "Only after the vote", "the figures", "the chair", "."], "Only after the vote did the chair reveal the figures."),
+                    _reord(85, ["What matters most", "whether", "is", "the evidence is reliable", "."], "What matters most is whether the evidence is reliable."),
+                    _reord(86, ["The more data", "we collect,", "our estimates become", "the more precise", "."], "The more data we collect, the more precise our estimates become."),
+                    _reord(87, ["No sooner", "the rules changed", "had the trial begun", "than", "."], "No sooner had the trial begun than the rules changed."),
+                    _reord(88, ["insisted that", "be reviewed", "every application", "The board", "."], "The board insisted that every application be reviewed."),
+                    _reord(89, ["would collapse", "Were funding", "the project", "to be withdrawn,", "."], "Were funding to be withdrawn, the project would collapse."),
+                    _reord(90, ["improved morale", "did the scheme reduce costs,", "Not only", "but it also", "."], "Not only did the scheme reduce costs, but it also improved morale."),
+                ],
+            },
+            {
+                "section_code": "J",
+                "title_vi": "Viết lại câu với từ gợi ý",
+                "instruction_vi": "Viết lại câu sao cho nghĩa không đổi. Giữ nguyên dạng của từ in hoa trong ngoặc.",
+                "game_type": "rewrite",
+                "skill_tag": "Viết lại câu",
+                "questions": [
+                    _rew(91, "We did not discover the error until the audit ended.", "ONLY", "Only after the audit ended did we discover the error.", "Only after + mệnh đề, đảo ngữ ở mệnh đề chính", ["Only when the audit ended did we discover the error."]),
+                    _rew(92, "If I had known about the vacancy, I would have applied.", "HAD", "Had I known about the vacancy, I would have applied.", "lược if, đưa had lên trước chủ ngữ"),
+                    _rew(93, "Experts believe that the firm concealed its debts.", "HAVE", "The firm is believed to have concealed its debts.", "bị động tường thuật, hành động trước dùng to have + V3"),
+                    _rew(94, "The merger failed because the board ignored the warning.", "WOULD", "The merger would not have failed if the board had not ignored the warning.", "điều kiện loại 3", ["If the board had not ignored the warning, the merger would not have failed.", "The merger wouldn't have failed if the board hadn't ignored the warning."]),
+                    _rew(95, "The moment the results were released, the shares fell.", "SOONER", "No sooner had the results been released than the shares fell.", "No sooner had … than"),
+                    _rew(96, "You must never share these records with outsiders.", "CIRCUMSTANCES", "Under no circumstances may you share these records with outsiders.", "đảo may lên trước chủ ngữ, diễn đạt lệnh cấm", ["Under no circumstances must you share these records with outsiders.", "Under no circumstances should you share these records with outsiders."]),
+                    _rew(97, "If the board approved the loan, we could expand.", "WERE", "Were the board to approve the loan, we could expand.", "đảo ngữ điều kiện giả định"),
+                    _rew(98, "I regret not seeking independent advice.", "WISH", "I wish I had sought independent advice.", "wish + quá khứ hoàn thành"),
+                    _rew(99, "As the sample gets larger, the estimate becomes more precise.", "MORE", "The larger the sample gets, the more precise the estimate becomes.", "so sánh kép the … the …", ["The larger the sample, the more precise the estimate."]),
+                    _rew(100, "Although the plan was ambitious, it was achievable.", "AS", "Ambitious as the plan was, it was achievable.", "đưa tính từ lên trước as để diễn đạt nhượng bộ"),
+                ],
+            },
+        ],
+    }
